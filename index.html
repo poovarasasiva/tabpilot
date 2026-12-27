@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>TabPilot — Open links in a flash</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020; --panel: rgba(19, 27, 49, .88); --panel2: #111a30;
+      --text: #edf2ff; --muted: #9aa8c4; --line: rgba(169,190,235,.16);
+      --accent: #8b9cff; --accent2: #61e5c1; --danger: #ff858f;
+      --shadow: 0 24px 80px rgba(0,0,0,.32);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--text);
+      font: 15px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(ellipse at 12% 0%, rgba(92,111,255,.19), transparent 36rem),
+        radial-gradient(ellipse at 100% 25%, rgba(41,207,173,.10), transparent 32rem), var(--bg);
+    }
+    .shell { width: min(860px, calc(100% - 36px)); margin: 0 auto; padding: 38px 0 32px; }
+    header { display:flex; align-items:center; justify-content:flex-start; gap:16px; margin-bottom:34px; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:750; letter-spacing:-.04em; font-size:21px; }
+    .logo { width:44px; height:44px; display:grid; place-items:center; border-radius:12px; color:#0b1020; background:linear-gradient(135deg,#a8b4ff,#64e6c3); box-shadow:0 8px 24px #7c8eff35; }
+    .logo svg { width:22px; height:22px; }
+    
+    
+    .hero { max-width:680px; margin-bottom:28px; }
+    .eyebrow { color:var(--accent2); font-size:11px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; }
+    h1 { margin:10px 0 12px; font-size:clamp(36px,6vw,58px); line-height:1.04; letter-spacing:-.055em; }
+    h1 span { background:linear-gradient(100deg,#aab5ff 15%,#6be8c6 90%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+    .intro { color:var(--muted); font-size:16px; max-width:590px; margin:0; }
+    .workspace { border:1px solid var(--line); border-radius:22px; background:var(--panel); box-shadow:var(--shadow); overflow:hidden; backdrop-filter:blur(16px); }
+    .workspace-head { display:flex; align-items:center; justify-content:space-between; padding:19px 22px; border-bottom:1px solid var(--line); gap:12px; }
+    .section-title { font-weight:700; letter-spacing:-.02em; }
+    .hint { color:var(--muted); font-size:12px; }
+    .editor-wrap { padding:20px 22px 12px; }
+    textarea {
+      display:block; width:100%; min-height:230px; resize:vertical; border:1px solid var(--line);
+      border-radius:14px; padding:17px; color:var(--text); background:#080e1d99;
+      font:14px/1.8 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; outline:none;
+      transition:border-color .2s, box-shadow .2s;
+    }
+    textarea::placeholder { color:#65728e; }
+    textarea:focus { border-color:#8b9cff9c; box-shadow:0 0 0 3px #8b9cff1b; }
+    .editor-foot { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:11px 2px 4px; color:var(--muted); font-size:12px; }
+    .count { color:var(--text); font-weight:700; }
+    .actions { display:flex; align-items:center; gap:10px; padding:14px 22px 20px; flex-wrap:wrap; }
+    button { border:0; border-radius:11px; padding:12px 17px; font:700 13px/1.2 inherit; cursor:pointer; transition:transform .16s, filter .16s, background .16s; }
+    button:hover { transform:translateY(-1px); filter:brightness(1.08); }
+    button:active { transform:translateY(0); }
+    button:focus-visible { outline:3px solid #aab5ff; outline-offset:3px; }
+    .primary { color:#0b1020; background:linear-gradient(110deg,#aab5ff,#70e8c8); box-shadow:0 8px 22px #7d9cff2a; min-width:190px; padding:14px 22px; font-size:14px; letter-spacing:-.01em; }
+    .secondary { color:var(--text); background:#ffffff0b; border:1px solid var(--line); }
+    button:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+    .status { min-height:24px; padding:0 22px 15px; color:var(--muted); font-size:12px; }
+    .status.error { color:var(--danger); }
+    .results { padding:20px 22px 22px; border-top:1px solid var(--line); background:#080e1d35; }
+    .results-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:10px; }
+    .results-top strong { font-size:13px; }
+    .results-top span { color:var(--muted); font-size:12px; }
+    .url-list { display:grid; gap:7px; max-height:220px; overflow:auto; }
+    .url-item { display:flex; align-items:center; gap:10px; min-width:0; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#ffffff05; }
+    .url-index { color:var(--accent2); font:11px ui-monospace,monospace; }
+    .url-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:12px ui-monospace,monospace; color:#cbd5ed; }
+    .invalid { margin-top:12px; color:var(--danger); font-size:12px; }
+    .features { display:grid; grid-template-columns:repeat(3,1fr); gap:13px; margin-top:18px; }
+    .feature { padding:16px; border:1px solid var(--line); border-radius:15px; background:#ffffff05; }
+    .feature-icon { color:var(--accent2); font-size:17px; }
+    .feature strong { display:block; font-size:13px; margin:7px 0 3px; }
+    .feature p { color:var(--muted); font-size:12px; margin:0; }
+    footer { display:flex; justify-content:space-between; gap:12px; margin-top:26px; color:#71809e; font-size:11px; }
+    @media (max-width:650px) {
+      .shell { width:min(100% - 24px, 960px); padding-top:25px; }
+      header { margin-bottom:36px; } .features { grid-template-columns:1fr; }
+      .workspace-head { padding:16px; } .editor-wrap { padding:15px 15px 8px; }
+      .actions { padding:12px 15px 16px; } .status { padding:0 15px 14px; }
+      .results { padding:16px; } footer { flex-direction:column; }
+      textarea { min-height:205px; }
+    }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3.5" y="5" width="15" height="13" rx="3"/>
+            <path d="M8 9h6M8 13h3"/>
+            <path d="M13 21h7a3 3 0 0 0 3-3V11"/>
+            <path d="m16.5 15.5 3.5-3.5 3.5 3.5"/>
+          </svg>
+        </div>
+        TabPilot
+      </div>
+    </header>
+
+    <section class="workspace" aria-label="Bulk URL opener">
+      <div class="workspace-head">
+        <div>
+          <div class="section-title">URL link collection</div>
+        </div>
+        <div class="hint">HTTP · HTTPS</div>
+      </div>
+      <div class="editor-wrap">
+        <label for="urls" class="hint" style="display:block;margin:0 0 9px">PASTE YOUR URLS</label>
+        <textarea id="urls" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="https://example.com&#10;&#10;https://github.com&#10;https://openai.com&#10;&#10;https://developer.mozilla.org"></textarea>
+        <div class="editor-foot">
+          <span><span class="count" id="urlCount">0</span> valid links detected</span>
+          <span>Links stay in this page only</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="openBtn" type="button" disabled><span aria-hidden="true">↗</span>&nbsp; Open all links</button>
+        <button class="secondary" id="previewBtn" type="button">Check links</button>
+        <button class="secondary" id="clearBtn" type="button">Clear</button>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite">Paste your links to get started.</div>
+      <div class="results" id="results" hidden>
+        <div class="results-top">
+          <strong>Link preview</strong>
+          <span id="previewSummary"></span>
+        </div>
+        <div class="url-list" id="urlList"></div>
+        <div class="invalid" id="invalidList" hidden></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const input = document.getElementById("urls");
+      const count = document.getElementById("urlCount");
+      const openBtn = document.getElementById("openBtn");
+      const previewBtn = document.getElementById("previewBtn");
+      const clearBtn = document.getElementById("clearBtn");
+      const status = document.getElementById("status");
+      const results = document.getElementById("results");
+      const urlList = document.getElementById("urlList");
+      const invalidList = document.getElementById("invalidList");
+      const previewSummary = document.getElementById("previewSummary");
+
+      function inspect() {
+        const lines = input.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const valid = [], invalid = [];
+        for (const raw of lines) {
+          // A bare domain is interpreted as HTTPS. Explicit non-web schemes are rejected.
+          let candidate = raw;
+          if (!/^[a-zA-Z][a-zA-Z\d+.-]*:/.test(candidate)) candidate = "https://" + candidate;
+          try {
+            const parsed = new URL(candidate);
+            if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || parsed.username || parsed.password) {
+              invalid.push(raw); continue;
+            }
+            valid.push(parsed.href);
+          } catch (_) { invalid.push(raw); }
+        }
+        return { valid, invalid };
+      }
+
+      function render(showPreview = true) {
+        const { valid, invalid } = inspect();
+        count.textContent = String(valid.length);
+        openBtn.disabled = valid.length === 0;
+        if (showPreview) {
+          urlList.replaceChildren();
+          valid.forEach((url, i) => {
+            const item = document.createElement("div");
+            item.className = "url-item";
+            const index = document.createElement("span");
+            index.className = "url-index";
+            index.textContent = String(i + 1).padStart(2, "0");
+            const label = document.createElement("span");
+            label.className = "url-text";
+            label.textContent = url;
+            label.title = url;
+            item.append(index, label);
+            urlList.append(item);
+          });
+          previewSummary.textContent = `${valid.length} valid · ${invalid.length} invalid`;
+          invalidList.hidden = invalid.length === 0;
+          invalidList.textContent = invalid.length ? `Skipped ${invalid.length} invalid entr${invalid.length === 1 ? "y" : "ies"}: ${invalid.join(" · ")}` : "";
+          results.hidden = valid.length === 0 && invalid.length === 0;
+        }
+        return { valid, invalid };
+      }
+
+      input.addEventListener("input", () => {
+        const { valid } = render(false);
+        status.className = "status";
+        status.textContent = valid.length ? `${valid.length} link${valid.length === 1 ? "" : "s"} ready. Select “Open all links” when you're ready.` : "Paste your links to get started.";
+      });
+
+      previewBtn.addEventListener("click", () => {
+        const { valid, invalid } = render(true);
+        status.className = "status" + (invalid.length ? " error" : "");
+        status.textContent = valid.length
+          ? `Preview ready: ${valid.length} valid link${valid.length === 1 ? "" : "s"}${invalid.length ? `; ${invalid.length} invalid entr${invalid.length === 1 ? "y was" : "ies were"} skipped.` : "."}`
+          : "No valid URLs found. Check the entries and try again.";
+      });
+
+      openBtn.addEventListener("click", () => {
+        const { valid, invalid } = render(true);
+        if (!valid.length) return;
+        // Open synchronously inside the click event to give the browser the best chance
+        // of treating each tab as user-initiated. noopener/noreferrer isolate each tab.
+        for (const url of valid) {
+          window.open(url, "_blank", "noopener,noreferrer");
+        }
+        status.className = "status";
+        status.textContent = `Sent ${valid.length} tab-opening request${valid.length === 1 ? "" : "s"} to your browser.${invalid.length ? ` ${invalid.length} invalid entr${invalid.length === 1 ? "y was" : "ies were"} skipped.` : ""} If tabs don't appear, allow pop-ups for this local page and try again.`;
+      });
+
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        render(true);
+        status.className = "status";
+        status.textContent = "Cleared. Your links were not saved.";
+        input.focus();
+      });
+
+      render(false);
+    })();
+  </script>
+</body>
+</html>
